@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NykaaBridge | Your Phygital Retail Companion</title>
+    <meta name="description" content="NykaaBridge - Bridging the gap between online browsing and in-store testing.">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap"
+        rel="stylesheet">
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+    <style>
+        :root {
+            --nykaa-pink: #FC2779;
+            --nykaa-dark: #000000;
+            --nykaa-white: #FFFFFF;
+            --nykaa-gray: #F3F3F3;
+            --nykaa-text: #333333;
+            --transition-speed: 0.4s;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background-color: var(--nykaa-white);
+            color: var(--nykaa-text);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        h1,
+        h2,
+        h3 {
+            font-family: 'Playfair Display', serif;
+            color: var(--nykaa-dark);
+        }
+
+        /* --- Layout --- */
+        .app-container {
+            max-width: 500px;
+            margin: 0 auto;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .screen {
+            display: none;
+            padding: 20px;
+            opacity: 0;
+            transition: opacity var(--transition-speed) ease-in-out;
+            flex: 1;
+        }
+
+        .screen.active {
+            display: block;
+            opacity: 1;
+        }
+
+        header {
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid var(--nykaa-gray);
+            background: white;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            font-family: 'Playfair Display', serif;
+            font-weight: 900;
+            font-size: 1.5rem;
+            color: var(--nykaa-pink);
+            letter-spacing: 1px;
+        }
+
+        /* --- UI Elements --- */
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: center;
+            transition: transform 0.2s, background-color 0.2s;
+            margin-bottom: 15px;
+            font-family: 'DM Sans', sans-serif;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background-color: var(--nykaa-pink);
+            color: white;
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            border: 2px solid var(--nykaa-pink);
+            color: var(--nykaa-pink);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--nykaa-pink);
+            box-shadow: 0 0 0 2px rgba(252, 39, 121, 0.1);
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--nykaa-gray);
+        }
+
+        /* --- Specific Screens --- */
+        #landing-screen {
+            justify-content: center;
+            text-align: center;
+        }
+
+        .hero-img {
+            width: 100%;
+            height: 200px;
+            background: linear-gradient(135deg, #FC2779 0%, #ff85b2 100%);
+            border-radius: 20px;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 2rem;
+            font-family: 'Playfair Display', serif;
+        }
+
+        .badge {
+            background: #e1f5fe;
+            color: #01579b;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            display: inline-block;
+            margin-bottom: 10px;
+        }
+
+        .discount-badge {
+            background: #fff3e0;
+            color: #ef6c00;
+            border: 1px dashed #ef6c00;
+        }
+
+        .toggle-container {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .toggle-btn {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        .toggle-btn.active {
+            background-color: var(--nykaa-pink);
+            color: white;
+            border-color: var(--nykaa-pink);
+        }
+
+        .try-highlight {
+            border-left: 4px solid #FFC107;
+        }
+
+
+        .recommendation-card {
+            border-top: 4px solid var(--nykaa-pink);
+        }
+
+        .shade-swatch {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 8px;
+            border: 1px solid #ddd;
+        }
+
+        /* Bottom Nav */
+        .bottom-nav {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            max-width: 500px;
+            background: white;
+            border-top: 1px solid var(--nykaa-gray);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            z-index: 100;
+        }
+
+        .nav-item {
+            text-align: center;
+            font-size: 0.7rem;
+            color: #888;
+            cursor: pointer;
+        }
+
+        .nav-item.active {
+            color: var(--nykaa-pink);
+        }
+
+        .nav-item i {
+            display: block;
+            font-size: 1.2rem;
+            margin-bottom: 2px;
+        }
+
+        /* Utils */
+        .hidden {
+            display: none !important;
+        }
+
+        .flex {
+            display: flex;
+        }
+
+        .gap-10 {
+            gap: 10px;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .mt-20 {
+            margin-top: 20px;
+        }
+
+        .mb-20 {
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 500px) {
+            .app-container {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app-container">
+        <header>
+            <div class="logo">NykaaBridge</div>
+        </header>
+
+        <!-- LANDING SCREEN -->
+        <div id="landing-screen" class="screen active">
+            <div class="hero-img">NykaaBridge</div>
+            <h1 class="mb-20">Your Personal Nykaa Companion</h1>
+            <p class="mb-20">Enhance your shopping journey with AI-powered discovery and in-store efficiency.</p>
+            <button class="btn btn-primary" onclick="startCustomerFlow()">I'm Shopping</button>
+            <button class="btn btn-outline" onclick="showScreen('associate-login-screen')">Store Associate</button>
+        </div>
+
+        <!-- CUSTOMER LOGIN SCREEN -->
+        <div id="customer-login-screen" class="screen">
+            <h2>Welcome Back</h2>
+            <p class="mb-20">Enter your details to sync your wishlist.</p>
+            <div class="input-group">
+                <label for="cust-name">Name</label>
+                <input type="text" id="cust-name" placeholder="Enter your name">
+            </div>
+            <div class="input-group">
+                <label for="cust-email">Email Address</label>
+                <input type="email" id="cust-email" placeholder="email@example.com">
+            </div>
+            <button class="btn btn-primary" onclick="handleCustomerLogin()">Continue</button>
+            <button class="btn btn-outline" onclick="showScreen('landing-screen')">Back</button>
+        </div>
+
+        <!-- CUSTOMER WISHLIST SCREEN -->
+        <div id="wishlist-screen" class="screen">
+            <div class="flex justify-between items-center mb-20">
+                <h2>My Wishlist</h2>
+                <button class="btn btn-primary" style="width: auto; padding: 8px 15px;"
+                    onclick="showAddProductModal()">+ Add</button>
+            </div>
+            <div id="wishlist-container">
+                <!-- Wishlist items injected here -->
+                <p class="text-center">Your wishlist is empty.</p>
+            </div>
+            <div class="mt-20">
+                <button class="btn btn-primary" onclick="showScreen('planner-screen')">Plan Store Visit</button>
+            </div>
+        </div>
+
+        <!-- ADD PRODUCT MODAL (Part of Wishlist) -->
+        <div id="add-product-screen" class="screen">
+            <h2>Add to Wishlist</h2>
+            <div class="input-group">
+                <label for="prod-name">Product Name</label>
+                <input type="text" id="prod-name" placeholder="e.g. M.A.C Studio Fix">
+            </div>
+            <div class="input-group">
+                <label for="prod-brand">Brand</label>
+                <input type="text" id="prod-brand" placeholder="e.g. M.A.C">
+            </div>
+            <div class="input-group">
+                <label for="prod-shade">Shade/Variant</label>
+                <input type="text" id="prod-shade" placeholder="e.g. NC25">
+            </div>
+            <div class="input-group">
+                <label>Mode</label>
+                <div class="toggle-container">
+                    <div class="toggle-btn active" id="mode-buy" onclick="toggleMode('buy')">Want to Buy</div>
+                    <div class="toggle-btn" id="mode-try" onclick="toggleMode('try')">Want to Try</div>
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="addToWishlist()">Save to Wishlist</button>
+            <button class="btn btn-outline" onclick="showScreen('wishlist-screen')">Cancel</button>
+        </div>
+
+        <!-- PLANNER SCREEN -->
+        <div id="planner-screen" class="screen">
+            <h2>Store Visit Planner</h2>
+            <div class="badge discount-badge">Visit a store and get 10% off your Try list!</div>
+
+            <div id="map"></div>
+
+            <h3>Your Visit Checklist</h3>
+            <div id="checklist-container" class="mt-20">
+                <!-- Checklist items grouped by category -->
+            </div>
+
+            <div class="card text-center mt-20">
+                <p><strong>Store Map QR</strong></p>
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=NykaaStoreMap"
+                    alt="QR Code for Store Map" style="margin: 10px auto; display: block;">
+                <p class="small">Scan at entrance for interactive map</p>
+            </div>
+
+            <button class="btn btn-primary mt-20" onclick="showScreen('discovery-screen')">I'm at the Store</button>
+        </div>
+
+        <!-- DISCOVERY SCREEN -->
+        <div id="discovery-screen" class="screen">
+            <h2>In-Store Discovery</h2>
+            <p class="mb-20">Try a shade and let us know what you think.</p>
+
+            <div class="card">
+                <div class="input-group">
+                    <label for="try-code">Product Code / Shade</label>
+                    <input type="text" id="try-code" placeholder="Enter code you just tried">
+                </div>
+                <div class="flex gap-10">
+                    <button class="btn btn-outline" style="border-color: #4CAF50; color: #4CAF50;"
+                        onclick="submitFeedback(true)">I Liked It</button>
+                    <button class="btn btn-outline" style="border-color: #f44336; color: #f44336;"
+                        onclick="submitFeedback(false)">Didn't Like It</button>
+                </div>
+            </div>
+
+            <div id="recommendations-container">
+                <!-- Gemini Recs here -->
+            </div>
+
+            <div class="card">
+                <h3>Predict Skin Tone</h3>
+                <p class="small mb-10">Upload a selfie or photo of your hand for better recommendations.</p>
+                <input type="file" id="skin-photo" accept="image/*" class="hidden" onchange="handlePhotoUpload(this)">
+                <button class="btn btn-outline" onclick="document.getElementById('skin-photo').click()">Upload
+                    Photo</button>
+                <div id="skin-tone-result" class="mt-10"></div>
+            </div>
+
+            <div id="diary-entry-form" class="card hidden">
+                <h3>Add to Shade Diary</h3>
+                <textarea id="diary-note" placeholder="Loved the finish, too dark for day..."></textarea>
+                <button class="btn btn-primary mt-10" onclick="saveToDiary()">Save to Diary</button>
+            </div>
+        </div>
+
+        <!-- SHADE DIARY SCREEN -->
+        <div id="diary-screen" class="screen">
+            <h2>My Shade Diary</h2>
+            <div id="diary-summary" class="badge" style="background: #fce4ec; color: #ad1457; margin-bottom: 20px;">
+                Loading summary...
+            </div>
+            <div id="diary-container">
+                <!-- Diary items here -->
+            </div>
+            <button class="btn btn-outline mt-20" onclick="showScreen('landing-screen')">Logout</button>
+        </div>
+
+        <!-- ASSOCIATE LOGIN SCREEN -->
+        <div id="associate-login-screen" class="screen">
+            <h2>Store Associate</h2>
+            <div class="input-group">
+                <label for="store-code">Store Code</label>
+                <input type="password" id="store-code" placeholder="Enter 6-digit code">
+            </div>
+            <button class="btn btn-primary" onclick="handleAssociateLogin()">Login</button>
+            <button class="btn btn-outline" onclick="showScreen('landing-screen')">Back</button>
+        </div>
+
+        <!-- ASSOCIATE LOOKUP SCREEN -->
+        <div id="associate-lookup-screen" class="screen">
+            <h2>Customer Lookup</h2>
+            <div class="input-group">
+                <label for="lookup-email">Customer Email</label>
+                <input type="email" id="lookup-email" placeholder="customer@example.com">
+            </div>
+            <button class="btn btn-primary" onclick="lookupCustomer()">Search Wishlist</button>
+            <button class="btn btn-outline" onclick="showScreen('landing-screen')">Logout</button>
+        </div>
+
+        <!-- ASSOCIATE DETAIL SCREEN -->
+        <div id="associate-detail-screen" class="screen">
+            <h2 id="assoc-cust-name">Customer Profile</h2>
+            <p id="assoc-cust-email" class="small mb-10"></p>
+            <div id="assoc-skin-tone" class="badge mb-20">Skin Tone: Unknown</div>
+
+            <h3>Wishlist & Try List</h3>
+            <div id="assoc-wishlist-container" class="mb-20"></div>
+
+            <h3>Add Note</h3>
+            <div class="input-group">
+                <textarea id="assoc-note" placeholder="Customer liked texture but..."></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="saveAssociateNote()">Save Note</button>
+            <button class="btn btn-outline" onclick="showScreen('associate-lookup-screen')">Back</button>
+        </div>
+
+        <!-- BOTTOM NAV (Visible for customers after login) -->
+        <div id="bottom-nav" class="bottom-nav">
+            <div class="nav-item" onclick="showScreen('wishlist-screen')">
+                <i>📋</i>
+                Wishlist
+            </div>
+            <div class="nav-item" onclick="showScreen('planner-screen')">
+                <i>🗺️</i>
+                Planner
+            </div>
+            <div class="nav-item" onclick="showScreen('discovery-screen')">
+                <i>✨</i>
+                Discover
+            </div>
+            <div class="nav-item" onclick="showScreen('diary-screen')">
+                <i>📓</i>
+                Diary
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Configuration ---
+        // REPLACE WITH YOUR FIREBASE CONFIG
+        const firebaseConfig = {
+
+            apiKey: "AIzaSyAn01Pj2ejjUpBwCyscK9b2HACS55KYLnE",
+
+            authDomain: "nykaabridge-73f75.firebaseapp.com",
+
+            databaseURL: "https://nykaabridge-73f75-default-rtdb.firebaseio.com",
+
+            projectId: "nykaabridge-73f75",
+
+            storageBucket: "nykaabridge-73f75.firebasestorage.app",
+
+            messagingSenderId: "421132267172",
+
+            appId: "1:421132267172:web:151676e5d3f312a49c0031",
+
+            measurementId: "G-52P3RW274G"
+
+        };
+
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // --- State Management ---
+        let currentUser = null;
+        let currentWishlist = [];
+        let currentDiary = [];
+        let currentSkinTone = "";
+        let selectedMode = 'buy'; // 'buy' or 'try'
+        let currentPredictionImg = null;
+
+        // --- Navigation Logic ---
+        function showScreen(screenId) {
+            // Hide all screens
+            document.querySelectorAll('.screen').forEach(s => {
+                s.classList.remove('active');
+                s.style.display = 'none';
+            });
+
+            // Show target screen
+            const target = document.getElementById(screenId);
+            target.style.display = 'block';
+            setTimeout(() => target.classList.add('active'), 50);
+
+            // Manage Bottom Nav visibility
+            const bottomNav = document.getElementById('bottom-nav');
+            const customerScreens = ['wishlist-screen', 'planner-screen', 'discovery-screen', 'diary-screen', 'add-product-screen'];
+            if (customerScreens.includes(screenId) && currentUser) {
+                bottomNav.classList.remove('hidden');
+                bottomNav.style.display = 'flex';
+            } else {
+                bottomNav.classList.add('hidden');
+                bottomNav.style.display = 'none';
+            }
+
+            // Screen specific loads
+            if (screenId === 'planner-screen') renderChecklist();
+            if (screenId === 'wishlist-screen') renderWishlist();
+            if (screenId === 'diary-screen') renderDiary();
+        }
+
+        // --- Customer Flow ---
+        function startCustomerFlow() {
+            showScreen('customer-login-screen');
+        }
+
+        function handleCustomerLogin() {
+            const name = document.getElementById('cust-name').value;
+            const email = document.getElementById('cust-email').value;
+            if (!name || !email) return alert("Please fill in all fields.");
+
+            currentUser = { name, email, emailSanitized: email.replace(/\./g, '_') };
+
+            // Load data from Firebase
+            database.ref('customers/' + currentUser.emailSanitized).on('value', (snapshot) => {
+                const data = snapshot.val() || {};
+                currentWishlist = data.wishlist || [];
+                currentDiary = data.shadeDiary || [];
+                currentSkinTone = data.skinTone || "";
+                renderWishlist();
+                renderDiary();
+            });
+
+            showScreen('wishlist-screen');
+        }
+
+        function toggleMode(mode) {
+            selectedMode = mode;
+            document.getElementById('mode-buy').classList.toggle('active', mode === 'buy');
+            document.getElementById('mode-try').classList.toggle('active', mode === 'try');
+        }
+
+        function showAddProductModal() {
+            showScreen('add-product-screen');
+        }
+
+        function addToWishlist() {
+            const name = document.getElementById('prod-name').value;
+            const brand = document.getElementById('prod-brand').value;
+            const shade = document.getElementById('prod-shade').value;
+
+            if (!name) return alert("Product name is required.");
+
+            const newItem = {
+                id: Date.now(),
+                name, brand, shade,
+                mode: selectedMode,
+                category: 'Makeup' // Simplification
+            };
+
+            currentWishlist.push(newItem);
+            database.ref('customers/' + currentUser.emailSanitized + '/wishlist').set(currentWishlist);
+
+            // Reset form
+            document.getElementById('prod-name').value = "";
+            document.getElementById('prod-brand').value = "";
+            document.getElementById('prod-shade').value = "";
+
+            showScreen('wishlist-screen');
+        }
+
+        function renderWishlist() {
+            const container = document.getElementById('wishlist-container');
+            if (!currentWishlist.length) {
+                container.innerHTML = '<p class="text-center">Your wishlist is empty.</p>';
+                return;
+            }
+
+            container.innerHTML = currentWishlist.map(item => `
+            <div class="card ${item.mode === 'try' ? 'try-highlight' : ''}">
+                <div class="badge" style="background: ${item.mode === 'try' ? '#FFF9C4' : '#E8F5E9'}; color: ${item.mode === 'try' ? '#F57F17' : '#2E7D32'}">
+                    ${item.mode === 'try' ? 'WANT TO TRY' : 'WANT TO BUY'}
+                </div>
+                <h3>${item.name}</h3>
+                <p>${item.brand} - ${item.shade}</p>
+            </div>
+        `).join('');
+        }
+
+
+        function renderChecklist() {
+            const container = document.getElementById('checklist-container');
+            const tryItems = currentWishlist.filter(i => i.mode === 'try');
+
+            if (!tryItems.length) {
+                container.innerHTML = '<p>No items marked as "Want to Try".</p>';
+                return;
+            }
+
+            container.innerHTML = tryItems.map((item, idx) => `
+            <div class="card flex gap-10 items-center">
+                <span style="font-weight: 900; color: var(--nykaa-pink)">${idx + 1}.</span>
+                <div>
+                    <p><strong>${item.name}</strong></p>
+                    <p class="small">${item.shade}</p>
+                </div>
+            </div>
+        `).join('');
+        }
+
+        // --- In-Store Discovery ---
+        async function submitFeedback(liked) {
+            const productCode = document.getElementById('try-code').value;
+            if (!productCode) return alert("Enter the product you tried.");
+
+            const container = document.getElementById('recommendations-container');
+            container.innerHTML = '<p class="text-center">Getting AI recommendations...</p>';
+
+            // Get associate notes from Firebase for context
+            const snapshot = await database.ref('customers/' + currentUser.emailSanitized + '/associateNotes').once('value');
+            const notes = snapshot.val() || [];
+            const latestNotes = notes.length > 0 ? notes[notes.length - 1] : "";
+
+            try {
+                const response = await fetch('/api/recommend', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        product_code: productCode,
+                        liked: liked,
+                        skin_tone: currentSkinTone || "unknown",
+                        associate_notes: latestNotes
+                    })
+                });
+                const data = await response.json();
+
+                renderRecommendations(data.recommendations, productCode, liked);
+            } catch (err) {
+                container.innerHTML = '<p class="text-center">Could not reach Gemini. Try again later.</p>';
+            }
+        }
+
+        function renderRecommendations(recs, tried, liked) {
+            const container = document.getElementById('recommendations-container');
+            container.innerHTML = `<h3>Because you ${liked ? 'liked' : 'disliked'} ${tried}:</h3>` +
+                recs.map(r => `
+            <div class="card recommendation-card">
+                <p><strong>${r.name}</strong></p>
+                <p class="small">Shade: ${r.shade}</p>
+                <p class="small mt-10">${r.reason}</p>
+                <button class="btn btn-outline mt-10" style="padding: 5px; font-size: 0.8rem;" onclick="addFromRec('${r.name}', '${r.shade}')">Add to Wishlist</button>
+            </div>
+        `).join('');
+
+            document.getElementById('diary-entry-form').classList.remove('hidden');
+        }
+
+        function addFromRec(name, shade) {
+            const newItem = { id: Date.now(), name, brand: "Nykaa", shade, mode: 'buy', category: 'Makeup' };
+            currentWishlist.push(newItem);
+            database.ref('customers/' + currentUser.emailSanitized + '/wishlist').set(currentWishlist);
+            alert("Added to your Buy list!");
+        }
+
+        async function handlePhotoUpload(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                const base64 = e.target.result;
+                currentPredictionImg = base64;
+                const resultDiv = document.getElementById('skin-tone-result');
+                resultDiv.innerHTML = "Analyzing skin tone...";
+
+                try {
+                    const response = await fetch('/api/skin-tone', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ image_base64: base64 })
+                    });
+                    const data = await response.json();
+                    currentSkinTone = data.skin_tone;
+                    resultDiv.innerHTML = `Predicted Undertone: <strong>${currentSkinTone}</strong>`;
+                    database.ref('customers/' + currentUser.emailSanitized + '/skinTone').set(currentSkinTone);
+                } catch (err) {
+                    resultDiv.innerHTML = "Prediction failed.";
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function saveToDiary() {
+            const productCode = document.getElementById('try-code').value;
+            const note = document.getElementById('diary-note').value;
+
+            const entry = {
+                id: Date.now(),
+                product: productCode,
+                note: note,
+                photo: currentPredictionImg,
+                timestamp: new Date().toISOString()
+            };
+
+            currentDiary.push(entry);
+            database.ref('customers/' + currentUser.emailSanitized + '/shadeDiary').set(currentDiary);
+
+            alert("Saved to Shade Diary!");
+            document.getElementById('diary-entry-form').classList.add('hidden');
+            document.getElementById('try-code').value = "";
+            document.getElementById('diary-note').value = "";
+            currentPredictionImg = null;
+            showScreen('diary-screen');
+        }
+
+        function renderDiary() {
+            const container = document.getElementById('diary-container');
+            const summary = document.getElementById('diary-summary');
+
+            if (!currentDiary.length) {
+                summary.innerHTML = "No shades tried yet. Start your journey!";
+                container.innerHTML = '<p class="text-center">Your diary is empty.</p>';
+                return;
+            }
+
+            const favCount = currentDiary.length; // Simplified
+            summary.innerHTML = `You've tried ${currentDiary.length} shades. Keep exploring!`;
+
+            container.innerHTML = currentDiary.map(item => `
+            <div class="card">
+                <div class="flex gap-10">
+                    ${item.photo ? `<img src="${item.photo}" style="width: 60px; height: 60px; border-radius: 8px; object-fit: cover;">` : ''}
+                    <div style="flex:1">
+                        <h3>${item.product}</h3>
+                        <p class="small">${item.note}</p>
+                    </div>
+                </div>
+                <div class="flex gap-10 mt-10">
+                    <a href="https://www.nykaa.com/search/result/?q=${encodeURIComponent(item.product)}" target="_blank" class="btn btn-primary" style="padding: 5px; font-size: 0.8rem; margin: 0;">Buy Now</a>
+                    <button class="btn btn-outline" style="padding: 5px; font-size: 0.8rem; margin: 0;" onclick="addFromRec('${item.product}', 'N/A')">Add to Wishlist</button>
+                </div>
+            </div>
+        `).join('');
+        }
+
+        // --- Associate Flow ---
+        function handleAssociateLogin() {
+            const code = document.getElementById('store-code').value;
+            if (code === '123456') { // Mock auth
+                showScreen('associate-lookup-screen');
+            } else {
+                alert("Invalid Store Code.");
+            }
+        }
+
+        let lookupEmail = "";
+        function lookupCustomer() {
+            lookupEmail = document.getElementById('lookup-email').value;
+            if (!lookupEmail) return;
+
+            const emailSanitized = lookupEmail.replace(/\./g, '_');
+            database.ref('customers/' + emailSanitized).once('value', (snapshot) => {
+                const data = snapshot.val();
+                if (!data) return alert("Customer not found.");
+
+                document.getElementById('assoc-cust-name').innerText = data.name || "Customer Profile";
+                document.getElementById('assoc-cust-email').innerText = lookupEmail;
+                document.getElementById('assoc-skin-tone').innerText = "Skin Tone: " + (data.skinTone || "Unknown");
+
+                const wishlistCont = document.getElementById('assoc-wishlist-container');
+                const tryItems = (data.wishlist || []).filter(i => i.mode === 'try');
+
+                wishlistCont.innerHTML = tryItems.length ? tryItems.map(item => `
+                <div class="card try-highlight">
+                    <p><strong>${item.name}</strong></p>
+                    <p class="small">${item.shade}</p>
+                </div>
+            `).join('') : '<p>No items to try today.</p>';
+
+                showScreen('associate-detail-screen');
+            });
+        }
+
+        function saveAssociateNote() {
+            const note = document.getElementById('assoc-note').value;
+            if (!note) return;
+
+            const emailSanitized = lookupEmail.replace(/\./g, '_');
+            database.ref('customers/' + emailSanitized + '/associateNotes').once('value', (snapshot) => {
+                const notes = snapshot.val() || [];
+                notes.push(note);
+                database.ref('customers/' + emailSanitized + '/associateNotes').set(notes);
+                alert("Note saved!");
+                document.getElementById('assoc-note').value = "";
+            });
+        }
+
+        // Handle back button for SPA feel
+        window.onpopstate = function () {
+            showScreen('landing-screen');
+        };
+
+    </script>
+
+    <!-- Google Maps Script (Async) -->
+    <!-- Replace YOUR_GMAPS_KEY with actual key -->
+</body>
+
+</html>
